@@ -8,6 +8,12 @@ Cette application résout un problème d'optimisation complexe : comment regroup
 
 L'algorithme génétique évolue une population de solutions sur plusieurs générations pour trouver la configuration optimale.
 
+
+
+Démonstration: https://l0d0v1c.github.io/containergenetic/
+
+
+
 ## ✨ Fonctionnalités
 
 - **Génération aléatoire** : Création de 64 containers avec des masses aléatoires (45-55kg)
