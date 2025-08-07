@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optimiseur Génétique de Containers</title>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 20px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .objective-section {
+            padding: 20px;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .objective-section h3 {
+            margin-bottom: 15px;
+            color: #ffd700;
+            font-size: 1.3rem;
+        }
+
+        .input-group {
+            display: inline-block;
+            margin: 0 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .input-field {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: white;
+            padding: 10px 15px;
+            font-size: 1rem;
+            width: 120px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .input-field::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .objective-info {
+            margin-top: 15px;
+            font-size: 0.85rem;
+            opacity: 0.8;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            margin: 10px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+
+        .btn.secondary {
+            background: linear-gradient(45deg, #4834d4, #686de0);
+            box-shadow: 0 4px 15px rgba(72, 52, 212, 0.4);
+        }
+
+        .btn.secondary:hover {
+            box-shadow: 0 6px 20px rgba(72, 52, 212, 0.6);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 150px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .containers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            gap: 10px;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .container {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            animation: rotateCube 6s linear infinite;
+            margin: 10px;
+        }
+
+        .cube {
+            position: relative;
+            width: 80px;
+            height: 80px;
+            transform-style: preserve-3d;
+        }
+
+        .cube-face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .cube-face.front {
+            transform: translateZ(40px);
+        }
+
+        .cube-face.back {
+            transform: translateZ(-40px) rotateY(180deg);
+        }
+
+        .cube-face.right {
+            transform: rotateY(90deg) translateZ(40px);
+        }
+
+        .cube-face.left {
+            transform: rotateY(-90deg) translateZ(40px);
+        }
+
+        .cube-face.top {
+            transform: rotateX(90deg) translateZ(40px);
+        }
+
+        .cube-face.bottom {
+            transform: rotateX(-90deg) translateZ(40px);
+        }
+
+        .container:hover {
+            animation-play-state: paused;
+            transform: scale(1.1);
+        }
+
+        @keyframes rotateCube {
+            0% {
+                transform: rotateX(0deg) rotateY(0deg);
+            }
+            25% {
+                transform: rotateX(90deg) rotateY(0deg);
+            }
+            50% {
+                transform: rotateX(90deg) rotateY(90deg);
+            }
+            75% {
+                transform: rotateX(0deg) rotateY(90deg);
+            }
+            100% {
+                transform: rotateX(0deg) rotateY(360deg);
+            }
+        }
+
+        .groups-section {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .groups-title {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .groups-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .group {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .group:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .group-header {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .group-containers {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .group-stats {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 3px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cube-face.small {
+            width: 60px;
+            height: 60px;
+            font-size: 0.8rem;
+        }
+
+        .cube-face.small.front {
+            transform: translateZ(30px);
+        }
+
+        .cube-face.small.back {
+            transform: translateZ(-30px) rotateY(180deg);
+        }
+
+        .cube-face.small.right {
+            transform: rotateY(90deg) translateZ(30px);
+        }
+
+        .cube-face.small.left {
+            transform: rotateY(-90deg) translateZ(30px);
+        }
+
+        .cube-face.small.top {
+            transform: rotateX(90deg) translateZ(30px);
+        }
+
+        .cube-face.small.bottom {
+            transform: rotateX(-90deg) translateZ(30px);
+        }
+
+        @media (max-width: 768px) {
+            .containers-grid {
+                grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            }
+            
+            .container {
+                width: 60px;
+                height: 60px;
+            }
+            
+            .groups-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🧬 Optimiseur Génétique de Containers</h1>
+        <p>Algorithme génétique pour l'assemblage optimal de 64 containers en groupes homogènes de 4</p>
+    </div>
+
+    <div class="objective-section">
+        <h3>🎯 Définir l'Objectif d'Optimisation</h3>
+        <div class="input-group">
+            <label for="targetMass">Masse Cible (kg)</label>
+            <input type="number" id="targetMass" class="input-field" value="50.0" step="0.1" min="45" max="55">
+        </div>
+        <div class="input-group">
+            <label for="tolerance">Tolérance (±kg)</label>
+            <input type="number" id="tolerance" class="input-field" value="0.1" step="0.1" min="0.1" max="10">
+        </div>
+        <div class="objective-info">
+            💡 L'algorithme optimisera pour créer des groupes avec une masse moyenne proche de votre objectif dans la tolérance spécifiée.
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" id="generateBtn">🎲 Générer Containers</button>
+        <button class="btn secondary" id="optimizeBtn">🚀 Optimiser</button>
+        <button class="btn" id="resetBtn">🔄 Reset</button>
+    </div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <div class="stat-value" id="generationCount">0</div>
+            <div>Génération</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="bestFitness">0.00</div>
+            <div>Meilleur Score</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="avgFitness">0.00</div>
+            <div>Score Moyen</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value" id="objectiveReached">0</div>
+            <div>Groupes Conformes</div>
+        </div>
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Optimisation en cours...</div>
+    </div>
+
+    <div class="containers-grid" id="containersGrid"></div>
+
+    <div class="groups-section" id="groupsSection" style="display: none;">
+        <h2 class="groups-title">🎯 Groupes Optimisés</h2>
+        <div class="groups-grid" id="groupsGrid"></div>
+    </div>
+
+    <script>
+        class GeneticContainerOptimizer {
+            constructor() {
+                this.containers = [];
+                this.population = [];
+                this.generation = 0;
+                this.populationSize = 100;
+                this.mutationRate = 0.1;
+                this.maxGenerations = 200;
+                this.bestSolution = null;
+                this.isOptimizing = false;
+                this.targetMass = 50.0;
+                this.tolerance = 2.0;
+                
+                this.initializeEventListeners();
+            }
+
+            initializeEventListeners() {
+                $('#generateBtn').on('click', () => this.generateContainers());
+                $('#optimizeBtn').on('click', () => this.startOptimization());
+                $('#resetBtn').on('click', () => this.reset());
+            }
+
+            generateContainers() {
+                this.containers = [];
+                for (let i = 0; i < 64; i++) {
+                    this.containers.push({
+                        id: i,
+                        mass: Math.round((Math.random() * 10 + 45) * 100) / 100
+                    });
+                }
+                this.displayContainers();
+                $('#optimizeBtn').prop('disabled', false);
+            }
+
+            displayContainers() {
+                const grid = $('#containersGrid');
+                grid.empty();
+
+                this.containers.forEach((container, index) => {
+                    const massNormalized = (container.mass - 45) / 10;
+                    const hue = 240 - (massNormalized * 120);
+                    const lightness = 50 + (massNormalized * 20);
+                    
+                    const containerDiv = $(`
+                        <div class="container fade-in" style="animation-delay: ${Math.random() * 6}s;">
+                            <div class="cube">
+                                <div class="cube-face front" style="background: hsl(${hue}, 70%, ${lightness}%);">${container.mass}</div>
+                                <div class="cube-face back" style="background: hsl(${hue}, 60%, ${lightness - 10}%);">${container.mass}</div>
+                                <div class="cube-face right" style="background: hsl(${hue}, 65%, ${lightness - 5}%);">${container.mass}</div>
+                                <div class="cube-face left" style="background: hsl(${hue}, 65%, ${lightness - 5}%);">${container.mass}</div>
+                                <div class="cube-face top" style="background: hsl(${hue}, 75%, ${lightness + 5}%);">${container.mass}</div>
+                                <div class="cube-face bottom" style="background: hsl(${hue}, 55%, ${lightness - 15}%);">${container.mass}</div>
+                            </div>
+                        </div>
+                    `);
+                    
+                    grid.append(containerDiv);
+                });
+            }
+
+            async startOptimization() {
+                if (this.containers.length === 0) {
+                    alert('Veuillez d\'abord générer les containers!');
+                    return;
+                }
+
+                const targetMassInput = $('#targetMass').val();
+                const toleranceInput = $('#tolerance').val();
+                
+                if (!targetMassInput || !toleranceInput) {
+                    alert('Veuillez définir la masse cible et la tolérance!');
+                    return;
+                }
+                
+                this.targetMass = parseFloat(targetMassInput);
+                this.tolerance = parseFloat(toleranceInput);
+                
+                if (this.targetMass < 45 || this.targetMass > 55) {
+                    alert('La masse cible doit être entre 45 et 55 kg!');
+                    return;
+                }
+                
+                if (this.tolerance < 0.1 || this.tolerance > 10) {
+                    alert('La tolérance doit être entre 0.1 et 10 kg!');
+                    return;
+                }
+
+                this.isOptimizing = true;
+                $('#optimizeBtn').prop('disabled', true);
+                $('#loading').show();
+                $('#groupsSection').hide();
+
+                this.generation = 0;
+                this.initializePopulation();
+
+                for (let gen = 0; gen < this.maxGenerations && this.isOptimizing; gen++) {
+                    await this.evolveGeneration();
+                    this.updateStats();
+                    this.updateProgress(gen / this.maxGenerations);
+                    
+                    if (gen % 10 === 0) {
+                        await this.sleep(50);
+                    }
+                }
+
+                this.displayBestSolution();
+                $('#loading').hide();
+                $('#optimizeBtn').prop('disabled', false);
+                this.isOptimizing = false;
+            }
+
+            initializePopulation() {
+                this.population = [];
+                for (let i = 0; i < this.populationSize; i++) {
+                    const individual = this.createRandomIndividual();
+                    individual.fitness = this.calculateFitness(individual);
+                    this.population.push(individual);
+                }
+                this.population.sort((a, b) => b.fitness - a.fitness);
+                this.bestSolution = { ...this.population[0] };
+            }
+
+            createRandomIndividual() {
+                const groups = [];
+                const containersCopy = [...this.containers];
+                
+                for (let i = 0; i < 16; i++) {
+                    const group = [];
+                    for (let j = 0; j < 4; j++) {
+                        const randomIndex = Math.floor(Math.random() * containersCopy.length);
+                        group.push(containersCopy.splice(randomIndex, 1)[0]);
+                    }
+                    groups.push(group);
+                }
+                
+                return { groups };
+            }
+
+            calculateFitness(individual) {
+                let totalScore = 0;
+                let conformingGroups = 0;
+                const penalties = [];
+
+                individual.groups.forEach(group => {
+                    const masses = group.map(c => c.mass);
+                    const mean = masses.reduce((sum, mass) => sum + mass, 0) / 4;
+                    const variance = masses.reduce((sum, mass) => sum + Math.pow(mass - mean, 2), 0) / 4;
+                    
+                    const targetDeviation = Math.abs(mean - this.targetMass);
+                    
+                    let groupScore = 0;
+                    if (targetDeviation <= this.tolerance) {
+                        conformingGroups++;
+                        groupScore = 100 - (targetDeviation / this.tolerance) * 50 - variance * 2;
+                    } else {
+                        groupScore = Math.max(0, 50 - targetDeviation * 5 - variance * 2);
+                    }
+                    
+                    penalties.push(variance + targetDeviation);
+                    totalScore += groupScore;
+                });
+
+                const avgPenalty = penalties.reduce((sum, p) => sum + p, 0) / 16;
+                const bonusForConforming = conformingGroups * 20;
+                
+                individual.conformingGroups = conformingGroups;
+                
+                return totalScore + bonusForConforming - avgPenalty;
+            }
+
+            async evolveGeneration() {
+                const newPopulation = [];
+                
+                newPopulation.push({ ...this.population[0] });
+                newPopulation.push({ ...this.population[1] });
+
+                while (newPopulation.length < this.populationSize) {
+                    const parent1 = this.selectParent();
+                    const parent2 = this.selectParent();
+                    const child = this.crossover(parent1, parent2);
+                    
+                    if (Math.random() < this.mutationRate) {
+                        this.mutate(child);
+                    }
+                    
+                    child.fitness = this.calculateFitness(child);
+                    newPopulation.push(child);
+                }
+
+                this.population = newPopulation;
+                this.population.sort((a, b) => b.fitness - a.fitness);
+                
+                if (this.population[0].fitness > this.bestSolution.fitness) {
+                    this.bestSolution = { ...this.population[0] };
+                }
+                
+                this.generation++;
+            }
+
+            selectParent() {
+                const tournamentSize = 5;
+                const tournament = [];
+                
+                for (let i = 0; i < tournamentSize; i++) {
+                    const randomIndex = Math.floor(Math.random() * this.population.length);
+                    tournament.push(this.population[randomIndex]);
+                }
+                
+                tournament.sort((a, b) => b.fitness - a.fitness);
+                return tournament[0];
+            }
+
+            crossover(parent1, parent2) {
+                const allContainers = [];
+                parent1.groups.forEach(group => allContainers.push(...group));
+                
+                const child = { groups: [] };
+                const usedContainers = new Set();
+                
+                const crossoverPoint = Math.floor(Math.random() * 16);
+                
+                for (let i = 0; i < crossoverPoint; i++) {
+                    const group = [];
+                    parent1.groups[i].forEach(container => {
+                        if (!usedContainers.has(container.id)) {
+                            group.push(container);
+                            usedContainers.add(container.id);
+                        }
+                    });
+                    if (group.length === 4) {
+                        child.groups.push(group);
+                    }
+                }
+                
+                const remainingContainers = allContainers.filter(c => !usedContainers.has(c.id));
+                
+                while (child.groups.length < 16 && remainingContainers.length >= 4) {
+                    const group = [];
+                    for (let i = 0; i < 4; i++) {
+                        const randomIndex = Math.floor(Math.random() * remainingContainers.length);
+                        group.push(remainingContainers.splice(randomIndex, 1)[0]);
+                    }
+                    child.groups.push(group);
+                }
+                
+                while (child.groups.length < 16) {
+                    child.groups.push(this.createRandomIndividual().groups[0]);
+                }
+                
+                return child;
+            }
+
+            mutate(individual) {
+                if (Math.random() < 0.5) {
+                    const group1Index = Math.floor(Math.random() * 16);
+                    const group2Index = Math.floor(Math.random() * 16);
+                    
+                    if (group1Index !== group2Index) {
+                        const container1Index = Math.floor(Math.random() * 4);
+                        const container2Index = Math.floor(Math.random() * 4);
+                        
+                        const temp = individual.groups[group1Index][container1Index];
+                        individual.groups[group1Index][container1Index] = individual.groups[group2Index][container2Index];
+                        individual.groups[group2Index][container2Index] = temp;
+                    }
+                }
+            }
+
+            updateStats() {
+                const avgFitness = this.population.reduce((sum, ind) => sum + ind.fitness, 0) / this.populationSize;
+                
+                $('#generationCount').text(this.generation);
+                $('#bestFitness').text(this.bestSolution.fitness.toFixed(2));
+                $('#avgFitness').text(avgFitness.toFixed(2));
+                $('#objectiveReached').text(this.bestSolution.conformingGroups || 0);
+            }
+
+            updateProgress(progress) {
+                $('#progressFill').css('width', `${progress * 100}%`);
+            }
+
+            displayBestSolution() {
+                const groupsGrid = $('#groupsGrid');
+                groupsGrid.empty();
+
+                this.bestSolution.groups.forEach((group, groupIndex) => {
+                    const masses = group.map(c => c.mass);
+                    const mean = masses.reduce((sum, mass) => sum + mass, 0) / 4;
+                    const variance = masses.reduce((sum, mass) => sum + Math.pow(mass - mean, 2), 0) / 4;
+                    
+                    const groupDiv = $(`
+                        <div class="group fade-in" style="animation-delay: ${groupIndex * 100}ms;">
+                            <div class="group-header">Groupe ${groupIndex + 1}</div>
+                            <div class="group-containers"></div>
+                            <div class="group-stats">
+                                Masse moy.: ${mean.toFixed(2)}kg | Variance: ${variance.toFixed(2)}
+                                ${Math.abs(mean - this.targetMass) <= this.tolerance ? 
+                                    '<br><span style="color: #4CAF50; font-weight: bold;">✅ Conforme à l\'objectif</span>' : 
+                                    `<br><span style="color: #ff6b6b; font-weight: bold;">❌ Écart: ${Math.abs(mean - this.targetMass).toFixed(2)}kg</span>`
+                                }
+                            </div>
+                        </div>
+                    `);
+
+                    const containersDiv = groupDiv.find('.group-containers');
+                    group.forEach((container, containerIndex) => {
+                        const massNormalized = (container.mass - 45) / 10;
+                        const hue = 240 - (massNormalized * 120);
+                        const lightness = 50 + (massNormalized * 20);
+                        
+                        // Délai synchrone pour tous les cubes du même groupe
+                        const animationDelay = (groupIndex * 0.8) % 6;
+                        
+                        const containerDiv = $(`
+                            <div class="container" style="
+                                width: 60px;
+                                height: 60px;
+                                animation-delay: ${animationDelay}s;
+                            ">
+                                <div class="cube" style="width: 60px; height: 60px;">
+                                    <div class="cube-face small front" style="background: hsl(${hue}, 70%, ${lightness}%);">${container.mass}</div>
+                                    <div class="cube-face small back" style="background: hsl(${hue}, 60%, ${lightness - 10}%);">${container.mass}</div>
+                                    <div class="cube-face small right" style="background: hsl(${hue}, 65%, ${lightness - 5}%);">${container.mass}</div>
+                                    <div class="cube-face small left" style="background: hsl(${hue}, 65%, ${lightness - 5}%);">${container.mass}</div>
+                                    <div class="cube-face small top" style="background: hsl(${hue}, 75%, ${lightness + 5}%);">${container.mass}</div>
+                                    <div class="cube-face small bottom" style="background: hsl(${hue}, 55%, ${lightness - 15}%);">${container.mass}</div>
+                                </div>
+                            </div>
+                        `);
+                        
+                        containersDiv.append(containerDiv);
+                    });
+
+                    groupsGrid.append(groupDiv);
+                });
+
+                $('#groupsSection').show();
+            }
+
+            reset() {
+                this.containers = [];
+                this.population = [];
+                this.generation = 0;
+                this.bestSolution = null;
+                this.isOptimizing = false;
+
+                $('#containersGrid').empty();
+                $('#groupsGrid').empty();
+                $('#groupsSection').hide();
+                $('#loading').hide();
+                $('#progressFill').css('width', '0%');
+                $('#generationCount').text('0');
+                $('#bestFitness').text('0.00');
+                $('#avgFitness').text('0.00');
+                $('#objectiveReached').text('0');
+                $('#optimizeBtn').prop('disabled', true);
+                $('#targetMass').val('');
+                $('#tolerance').val('');
+            }
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        }
+
+        $(document).ready(() => {
+            new GeneticContainerOptimizer();
+        });
+    </script>
+</body>
+</html>
